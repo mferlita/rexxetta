@@ -24,6 +24,13 @@ integrator~stop -- terminate the updater thread
 * t = elapsed time (seconds)
 */
 
+::routine Zero
+   return 0
+
+::routine Sine
+   use arg t
+   return RxCalcSin(RxCalcPi() * t)
+--------------------------------------------------------------------------------
 ::class Integrator
 
 -- a write-only attribute setter (this is GUARDED)
@@ -82,10 +89,3 @@ integrator~stop -- terminate the updater thread
    lastT = t
    lastS = newS
    say "new value is " || s
---------------------------------------------------------------------------------
-::routine Zero
-   return 0
-
-::routine Sine
-   use arg t
-   return RxCalcSin(RxCalcPi() * t)
