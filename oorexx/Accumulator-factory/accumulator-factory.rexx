@@ -12,10 +12,8 @@ say "Accumulator value is now" accum    -- displays current value
 
 /* Directives */
 
-/*
-* an accumulator class instance can be instantiated and used to sum up a
-* series of numbers
-*/
+--an accumulator class instance can be instantiated and used to sum up a
+--series of numbers
 ::class Accumulator
 
 ::method init    -- instance initializer...sets the accumulator initial value

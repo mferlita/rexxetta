@@ -1,74 +1,91 @@
-integrater = .integrater~new(.routines~sine)   -- start the integrater function
-call syssleep 2
-integrater~input = .routines~zero              -- update the integrater function
-call syssleep .5
+/*
+* Purpose: implements the Active Object task, see
+*          https://rosettacode.org/wiki/Active_object
+* Author: unknown, unknown
+* Changed/edited: Matt Ferlita, 2026-12-03
+*/
 
-say integrater~output
-integrater~stop          -- terminate the updater thread
+integrator = .Integrator~new(.Routines~Sine) -- start the integrator function
+call SysSleep 2
+integrator~input = .Routines~Zero            -- update the integrator function
+call SysSleep .5
 
-::class integrater
-::method init
-  expose stopped start v last_v last_t k
-  use strict arg k
-  stopped = .false
-  start = .datetime~new   -- initial time stamp
-  v = 0
-  last_v = 0
-  last_t = 0
-  self~input = k
-  self~start
+say integrator~output
 
--- spin off a new thread and start updating.  Note, this method is unguarded
--- to allow other threads to make calls
-::method start unguarded
-  expose stopped
+integrator~stop -- terminate the updater thread
 
-  reply  -- this spins this method invocation off onto a new thread
+/* Directives */
 
-  do while \stopped
-    call sysSleep .1
-    self~update    -- perform the update operation
-  end
+::requires "rxmath" library
 
--- turn off the thread.  Since this is unguarded,
--- it can be called any time, any where
-::method stop unguarded
-  expose stopped
-  stopped = .true
+/*
+* k = integrand (function to integrate)
+* s = accumalated integral value
+* t = elapsed time (seconds)
+*/
 
--- perform the update.  Since this is a guarded method, the object
--- start is protected.
-::method update
-  expose start v last_v t last_t k
-
-  numeric digits 20   -- give a lot of precision
-
-  current = .datetime~new
-  t = (current - start)~microseconds
-  new_v = k~call(t)    -- call the input function
-  v += (last_v + new_v) * (t - last_t) / 2
-  last_t = t
-  last_v = new_v
-  say new value is v
+::class Integrator
 
 -- a write-only attribute setter (this is GUARDED)
 ::attribute input SET
-  expose k last_t last_v
-  self~update          -- update current values
-  use strict arg k  -- update the call function to the provided value
-  last_t = 0
-  last_v = k~call(0)  -- and update to the zero value
+   expose k lastT lastS
+   self~update       -- update current values
+   use strict arg k  -- update the call function to the provided value
+   lastT = 0
+   lastS = k~call(0) -- and update to the zero value
 
 -- the output function...returns current calculated value
 ::attribute output GET
-  expose v
-  return v
+   expose s
+   return s
 
-::routine zero
-  return 0
+::method init
+   expose stopped start s lastS lastT k
+   use strict arg k
+   stopped = .false
+   start = .DateTime~new -- initial time stamp
+   s = 0
+   lastS = 0
+   lastT = 0
+   self~input = k
+   self~start
 
-::routine sine
-  use arg t
-  return rxcalcsin(rxcalcpi() * t)
+-- spin off a new thread and start updating. Note, this method is unguarded
+-- to allow other threads to make calls
+::method start unguarded
+   expose stopped
 
-::requires rxmath library
+   reply -- this spins this method invocation off onto a new thread
+
+   do while \stopped
+      call SysSleep .1
+      self~update -- perform the update operation
+   end
+
+-- turn off the thread. Since this is unguarded, it can be called anytime,
+-- anywhere
+::method stop unguarded
+   expose stopped
+   stopped = .true
+
+-- perform the update. Since this is a guarded method, the object start is
+-- protected.
+::method update
+   expose start s lastS t lastT k
+
+   numeric digits 20 -- give a lot of precision
+
+   current = .DateTime~new
+   t = (current - start)~totalSeconds
+   newS = k~call(t) -- call the input function
+   s += (lastS + newS) * (t - lastT) / 2
+   lastT = t
+   lastS = newS
+   say "new value is " || s
+--------------------------------------------------------------------------------
+::routine Zero
+   return 0
+
+::routine Sine
+   use arg t
+   return RxCalcSin(RxCalcPi() * t)
